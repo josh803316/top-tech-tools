@@ -24,11 +24,11 @@ jobs:
         with:
           bun-version: latest
 
-      # semantic-release requires Node >=22.14.0 (Bun reports ~v20 for process.version)
+      # semantic-release requires Node >=26.13 (Bun reports an older process.version)
       - name: Setup Node.js
         uses: actions/setup-node@v7.0.0
         with:
-          node-version: 22
+          node-version: 26
 
       # Install release tooling — not in package.json to avoid Vercel needing GitHub Packages auth
       - name: Install release dependencies
