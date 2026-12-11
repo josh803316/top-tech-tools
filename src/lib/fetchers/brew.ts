@@ -7,9 +7,32 @@ export type BrewFormulaData = {
 };
 
 export type BrewAnalyticsData = {
-  formulae: Record<string, Array<{ formula: string; count: string }>>;
+  items?: Array<{ formula: string; count: string }>;
+  formulae?: Record<string, Array<{ formula: string; count: string }>>;
   total_items: number;
 };
+
+export function parseBrewAnalytics(data: BrewAnalyticsData): Map<string, number> {
+  const map = new Map<string, number>();
+
+  if (Array.isArray(data.items)) {
+    for (const entry of data.items) {
+      const count = parseInt(entry.count.replace(/,/g, ""), 10);
+      if (!Number.isFinite(count)) continue;
+      map.set(entry.formula, (map.get(entry.formula) ?? 0) + count);
+    }
+    return map;
+  }
+
+  if (data.formulae && typeof data.formulae === "object") {
+    for (const [formulaName, entries] of Object.entries(data.formulae)) {
+      const total = entries.reduce((sum, e) => sum + parseInt(e.count.replace(/,/g, ""), 10), 0);
+      if (Number.isFinite(total)) map.set(formulaName, total);
+    }
+  }
+
+  return map;
+}
 
 export async function fetchBrewFormula(name: string): Promise<BrewFormulaData | null> {
   try {
@@ -33,11 +56,7 @@ export async function getBrewInstalls30d(): Promise<Map<string, number>> {
     });
     if (!res.ok) return new Map();
     const data: BrewAnalyticsData = await res.json();
-    const map = new Map<string, number>();
-    for (const [formulaName, entries] of Object.entries(data.formulae)) {
-      const total = entries.reduce((sum, e) => sum + parseInt(e.count.replace(/,/g, ""), 10), 0);
-      map.set(formulaName, total);
-    }
+    const map = parseBrewAnalytics(data);
     _analyticsCache = map;
     return map;
   } catch {
